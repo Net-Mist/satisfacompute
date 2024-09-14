@@ -6,20 +6,20 @@ use std::{
 use crate::{models::material_name::MaterialName, Building, SCompute};
 
 #[derive(Debug, Clone)]
-pub struct BuildingStatus<'a> {
-    pub building: &'a Building,
+pub struct BuildingStatus {
+    // pub building: &'a Building,
     pub processed: bool,
     pub available_ressources: HashMap<MaterialName, f32>,
     pub defined_factor: f32,
     pub real_factor: f32,
 }
 
-impl BuildingStatus<'_> {
+impl BuildingStatus {
     // consume the ressource and return the quantity of ressources that
     // still need to be consumed
     pub fn consume(&mut self, material: MaterialName, quantity: f32) -> f32 {
         if !self.available_ressources.contains_key(&material) {
-            return 0.;
+            return quantity;
         }
         let available = self.available_ressources.entry(material).or_default();
 
@@ -33,7 +33,7 @@ pub fn create_all_building_status(buildings: &Vec<Building>) -> Vec<BuildingStat
     buildings
         .iter()
         .map(|building| BuildingStatus {
-            building,
+            // building,
             processed: false,
             available_ressources: HashMap::new(),
             defined_factor: building.get_factor(),
@@ -75,3 +75,4 @@ pub fn process_sources_buildings(
         });
     next_to_process
 }
+

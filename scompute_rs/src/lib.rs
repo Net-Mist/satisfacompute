@@ -99,10 +99,12 @@ fn create_building_manager() -> Result<BuildingManager> {
     b.add_input(MaterialName::Plaque, 30.)?;
     b.add_input(MaterialName::Vis, 60.)?;
     b.add_output(MaterialName::PlaqueDeFerRenforcee, 5.)?;
+
     b.add_recipe(RecipeName::CadreModulaire)?;
-    b.add_input(MaterialName::PlaqueDeFerRenforcee, 7.5)?;
-    b.add_input(MaterialName::Vis, 140.)?;
-    b.add_output(MaterialName::CadreModulaire, 5.)?;
+    b.add_input(MaterialName::PlaqueDeFerRenforcee, 3.)?;
+    b.add_input(MaterialName::Tige, 12.)?;
+    b.add_output(MaterialName::CadreModulaire, 2.)?;
+
     b.add_recipe(RecipeName::Rotor)?;
     b.add_input(MaterialName::Tige, 20.)?;
     b.add_input(MaterialName::Vis, 100.)?;
@@ -278,16 +280,16 @@ impl SCompute {
 
         while to_process.len() > 0 {
             for Reverse(i) in to_process.iter() {
-                let status = building_status.get(*i).unwrap();
+                let status = building_status.get_mut(*i).unwrap();
+                let building = self.buildings.get(*i).unwrap();
                 if status.processed {
                     continue;
                 }
-                match status.building {
+                match building {
                     Building::BuildingRessourceExtractor(_) => {
                         unreachable!()
                     }
                     Building::BuildingRecipe(building) => {
-
                         // check that all incoming building have been processed
                         if !self
                             .get_previous_building(*i)
@@ -315,28 +317,22 @@ impl SCompute {
                         dbg!(&available_ressources);
 
                         // compute real factor
-                        let clock_speed = &building.clock_speed;
-                        let quantity = building.quantity;
-                        let theoretical_factor = if *clock_speed == 100.0 {
-                            quantity
-                        } else {
-                            clock_speed / 100 as f32 * quantity
-                        };
-                        let mut practical_factor = theoretical_factor;
+                        let mut factor = building_status[*i].defined_factor;
 
                         for (material_name, quantity) in building.get_recipe_input(&self.manager)? {
-                            let required = practical_factor * quantity;
+                            let required = factor * quantity;
                             let available = available_ressources.get(material_name).unwrap_or(&0.0);
                             if *available < required {
-                                practical_factor = *available / quantity;
+                                println!("missing {:?}. {available} available, required {required}", material_name);
+                                factor = *available / quantity;
                             }
                         }
-                        dbg!(practical_factor);
-                        building_status.get_mut(*i).unwrap().real_factor = practical_factor;
+                        dbg!(factor);
+                        building_status.get_mut(*i).unwrap().real_factor = factor;
 
                         // compute generated ressources
                         for (material_name, quantity) in recipe_output {
-                            let generated = practical_factor * quantity;
+                            let generated = factor * quantity;
                             let d = building_status.get_mut(*i).unwrap();
                             d.available_ressources
                                 .insert(material_name.clone(), generated);
@@ -344,10 +340,13 @@ impl SCompute {
 
                         // compute consumed ressources
                         for (material_name, quantity) in recipe_input {
-                            let mut to_consume = practical_factor * quantity;
+                            let mut to_consume = factor * quantity;
                             for b in self.get_previous_building(*i) {
                                 let d = building_status.get_mut(b).unwrap();
                                 to_consume = d.consume(material_name.clone(), to_consume);
+                            }
+                            if to_consume > 0. {
+                                println!("Error: to_consume > 0. {:?} not available", material_name);
                             }
                         }
 
