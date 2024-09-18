@@ -51,7 +51,13 @@ fn create_building_manager() -> Result<BuildingManager> {
     b.add_recipe(RecipeName::VisEnFonte)?;
     b.add_input(MaterialName::LingotFer, 12.5)?;
     b.add_output(MaterialName::Vis, 50.)?;
-    
+    b.add_recipe(RecipeName::PoutreAcier)?;
+    b.add_input(MaterialName::LingotAcier, 60.)?;
+    b.add_output(MaterialName::PoutreAcier, 15.)?;
+    b.add_recipe(RecipeName::TuyauAcier)?;
+    b.add_input(MaterialName::LingotAcier, 30.)?;
+    b.add_output(MaterialName::TuyauAcier, 20.)?;
+
     b.add_recipe(RecipeName::FilElectrique)?;
     b.add_input(MaterialName::LingotCuivre, 15.)?;
     b.add_output(MaterialName::FilElectrique, 30.)?;
@@ -82,19 +88,23 @@ fn create_building_manager() -> Result<BuildingManager> {
     b.add_recipe(RecipeName::Filactif)?;
     b.add_input(MaterialName::LingotCaterium, 12.)?;
     b.add_output(MaterialName::Filactif, 60.)?;
+
     b.add_building(BuildingName::Assembleuse, 15.);
     b.add_recipe(RecipeName::PoutreBetonArme)?;
     b.add_input(MaterialName::PoutreAcier, 24.)?;
     b.add_input(MaterialName::Beton, 30.)?;
     b.add_output(MaterialName::PoutreBetonArme, 6.)?;
+
     b.add_recipe(RecipeName::Stator)?;
     b.add_input(MaterialName::TuyauAcier, 15.)?;
     b.add_input(MaterialName::FilElectrique, 40.)?;
     b.add_output(MaterialName::Stator, 5.)?;
+
     b.add_recipe(RecipeName::Moteur)?;
     b.add_input(MaterialName::Stator, 10.)?;
     b.add_input(MaterialName::Rotor, 10.)?;
     b.add_output(MaterialName::Moteur, 5.)?;
+
     b.add_recipe(RecipeName::PlaqueDeFerRenforcee)?;
     b.add_input(MaterialName::Plaque, 30.)?;
     b.add_input(MaterialName::Vis, 60.)?;
@@ -109,6 +119,7 @@ fn create_building_manager() -> Result<BuildingManager> {
     b.add_input(MaterialName::Tige, 20.)?;
     b.add_input(MaterialName::Vis, 100.)?;
     b.add_output(MaterialName::Rotor, 4.)?;
+
     b.add_recipe(RecipeName::CircuitImprimeEnSilicium)?;
     b.add_input(MaterialName::ToleCuivre, 27.5)?;
     b.add_input(MaterialName::Silice, 11.)?;
@@ -190,16 +201,14 @@ impl SCompute {
         clock_speed: f32,
         label: Option<String>,
     ) -> usize {
-        self.buildings.push(Building::BuildingRessourceExtractor(
-            BuildingRessourceExtractor {
-                building,
-                material,
-                material_type,
-                label,
-                clock_speed,
-                quantity,
-            },
-        ));
+        self.buildings.push(Building::BuildingRessourceExtractor(BuildingRessourceExtractor {
+            building,
+            material,
+            material_type,
+            label,
+            clock_speed,
+            quantity,
+        }));
         self.buildings.len() - 1
     }
 
@@ -212,24 +221,19 @@ impl SCompute {
         clock_speed: f32,
         label: Option<String>,
     ) -> usize {
-        self.buildings
-            .push(Building::BuildingRecipe(BuildingRecipe {
-                building,
-                recipe,
-                label,
-                clock_speed,
-                quantity,
-            }));
+        self.buildings.push(Building::BuildingRecipe(BuildingRecipe {
+            building,
+            recipe,
+            label,
+            clock_speed,
+            quantity,
+        }));
         self.buildings.len() - 1
     }
 
     pub fn connect(&mut self, building1: usize, building2: usize) -> Result<()> {
-        self.buildings
-            .get(building1)
-            .context("No building of id {building1}")?;
-        self.buildings
-            .get(building2)
-            .context("No building of id {building2}")?;
+        self.buildings.get(building1).context("No building of id {building1}")?;
+        self.buildings.get(building2).context("No building of id {building2}")?;
 
         self.building_connections.push((building1, building2));
 
@@ -273,18 +277,28 @@ impl SCompute {
     }
 
     #[pyo3(signature = ())]
-    pub fn resolve(&self) -> Result<Vec<(Vec<(MaterialName, f32)>, f32, f32)>> {
+    pub fn resolve(
+        &self,
+    ) -> Result<
+        Vec<(
+            Vec<(MaterialName, f32)>,
+            Vec<(MaterialName, f32)>,
+            Vec<(MaterialName, f32)>,
+            f32,
+            f32,
+        )>,
+    > {
         let mut building_status = create_all_building_status(&self.buildings);
         let mut to_process = process_sources_buildings(self, &mut building_status);
         let mut next_to_process = BinaryHeap::new();
 
         while to_process.len() > 0 {
-            for Reverse(i) in to_process.iter() {
-                let status = building_status.get_mut(*i).unwrap();
-                let building = self.buildings.get(*i).unwrap();
-                if status.processed {
+            for Reverse(id_to_process) in to_process.iter() {
+                if building_status[*id_to_process].processed {
                     continue;
                 }
+
+                let building = self.buildings.get(*id_to_process).unwrap();
                 match building {
                     Building::BuildingRessourceExtractor(_) => {
                         unreachable!()
@@ -292,7 +306,7 @@ impl SCompute {
                     Building::BuildingRecipe(building) => {
                         // check that all incoming building have been processed
                         if !self
-                            .get_previous_building(*i)
+                            .get_previous_building(*id_to_process)
                             .iter()
                             .all(|b| building_status[*b].processed)
                         {
@@ -304,7 +318,7 @@ impl SCompute {
 
                         // compute the number of ressources available
                         let available_ressources = self
-                            .get_previous_building(*i)
+                            .get_previous_building(*id_to_process)
                             .iter()
                             .map(|i| &building_status[*i].available_ressources)
                             .fold(HashMap::new(), |mut acc, r| {
@@ -314,49 +328,61 @@ impl SCompute {
                                 acc
                             });
 
-                        dbg!(&available_ressources);
-
                         // compute real factor
-                        let mut factor = building_status[*i].defined_factor;
+                        let mut factor = building_status[*id_to_process].defined_factor;
 
-                        for (material_name, quantity) in building.get_recipe_input(&self.manager)? {
+                        for (material_name, quantity) in recipe_input {
                             let required = factor * quantity;
                             let available = available_ressources.get(material_name).unwrap_or(&0.0);
                             if *available < required {
-                                println!("missing {:?}. {available} available, required {required}", material_name);
+                                println!(
+                                    "missing {:?}. {available} available, required {required}",
+                                    material_name
+                                );
                                 factor = *available / quantity;
                             }
                         }
-                        dbg!(factor);
-                        building_status.get_mut(*i).unwrap().real_factor = factor;
+
+                        let mut_status = building_status.get_mut(*id_to_process).unwrap();
+                        mut_status.real_factor = factor;
 
                         // compute generated ressources
                         for (material_name, quantity) in recipe_output {
-                            let generated = factor * quantity;
-                            let d = building_status.get_mut(*i).unwrap();
-                            d.available_ressources
-                                .insert(material_name.clone(), generated);
+                            mut_status
+                                .available_ressources
+                                .insert(material_name.clone(), factor * quantity);
+                            mut_status
+                                .created_ressources
+                                .insert(material_name.clone(), factor * quantity);
                         }
 
                         // compute consumed ressources
                         for (material_name, quantity) in recipe_input {
                             let mut to_consume = factor * quantity;
-                            for b in self.get_previous_building(*i) {
+                            building_status
+                                .get_mut(*id_to_process)
+                                .unwrap()
+                                .consumed_ressources
+                                .insert(material_name.clone(), to_consume);
+                            for b in self.get_previous_building(*id_to_process) {
                                 let d = building_status.get_mut(b).unwrap();
                                 to_consume = d.consume(material_name.clone(), to_consume);
                             }
                             if to_consume > 0. {
-                                println!("Error: to_consume > 0. {:?} not available", material_name);
+                                println!(
+                                    "Error: to_consume > 0. {:?} not available",
+                                    material_name
+                                );
                             }
                         }
 
                         // find connected building and add the to next_to_process
-                        for b in self.get_next_building(*i) {
+                        for b in self.get_next_building(*id_to_process) {
                             next_to_process.push(Reverse(b))
                         }
                     }
                 }
-                building_status.get_mut(*i).unwrap().processed = true;
+                building_status.get_mut(*id_to_process).unwrap().processed = true;
             }
             to_process = next_to_process;
             next_to_process = BinaryHeap::new();
@@ -367,6 +393,8 @@ impl SCompute {
             .map(|b| {
                 (
                     b.available_ressources.into_iter().collect(),
+                    b.consumed_ressources.into_iter().collect(),
+                    b.created_ressources.into_iter().collect(),
                     b.defined_factor,
                     b.real_factor,
                 )
@@ -438,10 +466,18 @@ impl BuildingRessourceExtractor {
         } else {
             self.clock_speed / 100 as f32 * self.quantity
         };
+
+        let base_q = match self.building {
+            BuildingName::ForeuseMk1 => 30.,
+            BuildingName::ForeuseMk2 => 60.,
+            BuildingName::PompeEau => 120.,
+            _ => unreachable!(),
+        };
+
         match self.material_type {
-            MaterialType::PUR => (self.material, factor * 30.),
-            MaterialType::NORMAL => (self.material, factor * 60.),
-            MaterialType::IMPUR => (self.material, factor * 120.),
+            MaterialType::PUR => (self.material, factor * base_q * 4.),
+            MaterialType::NORMAL => (self.material, factor * base_q * 2.),
+            MaterialType::IMPUR => (self.material, factor * base_q),
         }
     }
 }

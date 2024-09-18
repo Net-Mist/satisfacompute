@@ -7,11 +7,15 @@ use crate::{models::material_name::MaterialName, Building, SCompute};
 
 #[derive(Debug, Clone)]
 pub struct BuildingStatus {
-    // pub building: &'a Building,
     pub processed: bool,
     pub available_ressources: HashMap<MaterialName, f32>,
     pub defined_factor: f32,
     pub real_factor: f32,
+
+    // these 2 fields are set after the real_factor has been computed
+    // and recipe executed.
+    pub consumed_ressources: HashMap<MaterialName, f32>,
+    pub created_ressources: HashMap<MaterialName, f32>,
 }
 
 impl BuildingStatus {
@@ -38,6 +42,8 @@ pub fn create_all_building_status(buildings: &Vec<Building>) -> Vec<BuildingStat
             available_ressources: HashMap::new(),
             defined_factor: building.get_factor(),
             real_factor: 0.0,
+            consumed_ressources: HashMap::new(),
+            created_ressources: HashMap::new(),
         })
         .collect()
 }
@@ -51,28 +57,24 @@ pub fn process_sources_buildings(
         .buildings
         .iter()
         .enumerate()
-        .filter(|(_, building)| {
+        .filter_map(|(i, building)| {
             return match building {
-                Building::BuildingRecipe(_) => false,
-                Building::BuildingRessourceExtractor(_) => true,
+                Building::BuildingRecipe(_) => None,
+                Building::BuildingRessourceExtractor(b) => Some((i, b)),
             };
         })
         .for_each(|(i, building)| {
             status[i].processed = true;
-            if let Building::BuildingRessourceExtractor(building) = building {
-                // then we just need to compute the generated ressources
-                let r = building.get_output_ressources();
-                status[i].available_ressources.insert(r.0, r.1);
-                status[i].real_factor = status[i].defined_factor;
+            // then we just need to compute the generated ressources
+            let r = building.get_output_ressources();
+            status[i].available_ressources.insert(r.0, r.1);
+            status[i].real_factor = status[i].defined_factor;
+            status[i].created_ressources.insert(r.0, r.1);
 
-                // find connected building and add the to next_to_process
-                for b in s_compute.get_next_building(i) {
-                    next_to_process.push(Reverse(b))
-                }
-            } else {
-                panic!("Should not happen");
+            // find connected building and add the to next_to_process
+            for b in s_compute.get_next_building(i) {
+                next_to_process.push(Reverse(b))
             }
         });
     next_to_process
 }
-
