@@ -19,7 +19,7 @@ class RecipeModel(pydantic.BaseModel):
 
 class BuildingModel(pydantic.BaseModel):
     energy_cost: int  # in MW
-    recipes: dict[Recipe, RecipeModel] | None  # recipes are optional because some buildings (foreuse) don't have
+    recipes: dict[Recipe, RecipeModel] | None = None  # recipes are optional because some buildings (foreuse) don't have
 
 
 class ConfModel(pydantic.BaseModel):

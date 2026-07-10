@@ -297,91 +297,84 @@ impl SCompute {
                 if building_status[*id_to_process].processed {
                     continue;
                 }
+                let building = if let Building::BuildingRecipe(b) = &self.buildings[*id_to_process]
+                {
+                    b
+                } else {
+                    unreachable!()
+                };
 
-                let building = self.buildings.get(*id_to_process).unwrap();
-                match building {
-                    Building::BuildingRessourceExtractor(_) => {
-                        unreachable!()
-                    }
-                    Building::BuildingRecipe(building) => {
-                        // check that all incoming building have been processed
-                        if !self
-                            .get_previous_building(*id_to_process)
-                            .iter()
-                            .all(|b| building_status[*b].processed)
-                        {
-                            continue;
+                // check that all incoming building have been processed
+                if !self
+                    .get_previous_building(*id_to_process)
+                    .iter()
+                    .all(|b| building_status[*b].processed)
+                {
+                    continue;
+                }
+
+                let recipe_input = building.get_recipe_input(&self.manager)?;
+                let recipe_output = building.get_recipe_output(&self.manager)?;
+
+                // compute the number of ressources available
+                let available_ressources = self
+                    .get_previous_building(*id_to_process)
+                    .iter()
+                    .map(|i| &building_status[*i].available_ressources)
+                    .fold(HashMap::new(), |mut acc, r| {
+                        for (material, quantity) in r {
+                            *acc.entry(material).or_insert(0.) += quantity;
                         }
+                        acc
+                    });
 
-                        let recipe_input = building.get_recipe_input(&self.manager)?;
-                        let recipe_output = building.get_recipe_output(&self.manager)?;
-
-                        // compute the number of ressources available
-                        let available_ressources = self
-                            .get_previous_building(*id_to_process)
-                            .iter()
-                            .map(|i| &building_status[*i].available_ressources)
-                            .fold(HashMap::new(), |mut acc, r| {
-                                for (material, quantity) in r {
-                                    *acc.entry(material).or_insert(0.) += quantity;
-                                }
-                                acc
-                            });
-
-                        // compute real factor
-                        let mut factor = building_status[*id_to_process].defined_factor;
-
-                        for (material_name, quantity) in recipe_input {
-                            let required = factor * quantity;
-                            let available = available_ressources.get(material_name).unwrap_or(&0.0);
-                            if *available < required {
-                                println!(
-                                    "missing {:?}. {available} available, required {required}",
-                                    material_name
-                                );
-                                factor = *available / quantity;
-                            }
-                        }
-
-                        let mut_status = building_status.get_mut(*id_to_process).unwrap();
-                        mut_status.real_factor = factor;
-
-                        // compute generated ressources
-                        for (material_name, quantity) in recipe_output {
-                            mut_status
-                                .available_ressources
-                                .insert(material_name.clone(), factor * quantity);
-                            mut_status
-                                .created_ressources
-                                .insert(material_name.clone(), factor * quantity);
-                        }
-
-                        // compute consumed ressources
-                        for (material_name, quantity) in recipe_input {
-                            let mut to_consume = factor * quantity;
-                            building_status
-                                .get_mut(*id_to_process)
-                                .unwrap()
-                                .consumed_ressources
-                                .insert(material_name.clone(), to_consume);
-                            for b in self.get_previous_building(*id_to_process) {
-                                let d = building_status.get_mut(b).unwrap();
-                                to_consume = d.consume(material_name.clone(), to_consume);
-                            }
-                            if to_consume > 0. {
-                                println!(
-                                    "Error: to_consume > 0. {:?} not available",
-                                    material_name
-                                );
-                            }
-                        }
-
-                        // find connected building and add the to next_to_process
-                        for b in self.get_next_building(*id_to_process) {
-                            next_to_process.push(Reverse(b))
-                        }
+                // compute real factor
+                let mut factor = building_status[*id_to_process].defined_factor;
+                for (material_name, quantity) in recipe_input {
+                    let required = factor * quantity;
+                    let available = available_ressources.get(material_name).unwrap_or(&0.0);
+                    if *available < required {
+                        println!(
+                            "missing {:?}. {available} available, required {required}",
+                            material_name
+                        );
+                        factor = *available / quantity;
                     }
                 }
+
+                let mut_status = building_status.get_mut(*id_to_process).unwrap();
+                mut_status.real_factor = factor;
+
+                // compute generated ressources
+                for (material_name, quantity) in recipe_output {
+                    mut_status
+                        .available_ressources
+                        .insert(material_name.clone(), factor * quantity);
+                    mut_status.created_ressources.insert(material_name.clone(), factor * quantity);
+                }
+
+                // compute consumed ressources
+                for (material_name, quantity) in recipe_input {
+                    let mut to_consume = factor * quantity;
+                    building_status
+                        .get_mut(*id_to_process)
+                        .unwrap()
+                        .consumed_ressources
+                        .insert(material_name.clone(), to_consume);
+                    for b in self.get_previous_building(*id_to_process) {
+                        let d = building_status.get_mut(b).unwrap();
+                        to_consume = d.consume(material_name.clone(), to_consume);
+                    }
+                    if to_consume > 0. {
+                        println!("Error: to_consume > 0. {:?} not available", material_name);
+                    }
+                }
+
+                // find connected building and add the to next_to_process
+                for b in self.get_next_building(*id_to_process) {
+                    next_to_process.push(Reverse(b))
+                }
+
                 building_status.get_mut(*id_to_process).unwrap().processed = true;
             }
             to_process = next_to_process;

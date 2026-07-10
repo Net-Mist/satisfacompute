@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>vis.js Graph with Clusters</title>
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    #mynetwork {
+      width: 800px;
+      height: 600px;
+      border: 1px solid lightgray;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Hierarchical Graph with Clusters (vis.js)</h2>
+  <div id="mynetwork"></div>
+
+  <script type="text/javascript">
+    // Créer les données pour les noeuds
+    var nodes = new vis.DataSet([
+      { id: 1, label: 'Foreuse MK2\nq=1' },
+      { id: 2, label: 'Node 2', cid: 1 },
+      { id: 3, label: 'Node 3', cid: 1 },
+      { id: 4, label: 'Node 4', group: 'myGroup' },
+      { id: 5, label: 'Node 5', },
+      { id: 6, label: 'Node 6', group: 'myGroup' }
+    ]);
+
+    // Créer les données pour les arêtes (liens entre les noeuds)
+    var edges = new vis.DataSet([
+      { from: 1, to: 2, label: "<b>240</b> fer" },
+      { from: 1, to: 2, label: "<b>240</b> bronze" },
+      { from: 1, to: 3, label: "<b>120</b> fer" },
+      { from: 1, to: 6, label: "single to default" },
+      { from: 2, to: 4, label: "single to default" },
+      { from: 2, to: 5, label: "single to default" },
+      { from: 3, to: 6, label: "single to default" },
+    ]);
+
+    // Configurer les options pour un graphe hiérarchique
+    var options = {
+      layout: {
+        hierarchical: {
+          direction: 'UD',   // Direction: de haut en bas (Up-Down)
+          sortMethod: 'directed'
+        }
+      },
+      physics: false, // Désactiver la physique pour un layout fixe
+      interaction: {
+        hover: true
+      },
+      nodes: {
+        shape: 'box'
+      },
+      edges: {
+        font: { multi: true },
+        arrows: {
+          to: { enabled: true, scaleFactor: 1, type: 'arrow' }
+        }
+      },
+      groups: {
+        myGroup: { color: { background: 'red' }, borderWidth: 3 }
+      }
+
+    };
+
+    // Sélectionner l'élément HTML où le graphe sera rendu
+    var container = document.getElementById('mynetwork');
+
+    // Créer le réseau de données
+    var data = {
+      nodes: nodes,
+      edges: edges
+    };
+
+    // Initialiser le graphe avec vis.js
+    var network = new vis.Network(container, data, options);
+
+    // Fonction pour créer un cluster à partir de certains noeuds
+    function createCluster() {
+      console.log("plop");
+      var clusterOptionsByData = {
+        joinCondition: function (nodeOptions) {
+          console.log("plouf");
+          return nodeOptions.cid === 1;
+
+        },
+        clusterNodeProperties: { id: 'cluster_1', label: 'Cluster 1' },
+        clusterEdgeProperties: function (edgesOptions) {
+          console.log("plip");
+
+          console.log(edgesOptions);
+          // return { inherit: false };
+        }
+      };
+      network.clustering.cluster(clusterOptionsByData);
+    }
+
+    // Fonction pour ouvrir le cluster lorsqu'il est cliqué
+    network.on("click", function (params) {
+      if (params.nodes.length === 1 && params.nodes[0] === 'cluster_1') {
+        network.openCluster('cluster_1');
+      }
+    });
+
+    // Créer le cluster au chargement
+    createCluster();
+  </script>
+
+</body>
+
+</html>
