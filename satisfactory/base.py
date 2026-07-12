@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 
 from satisfactory.base_interface import BaseInterface
 from satisfactory.building import GenericBuilding
-from satisfactory.dataclasses import BuildingType, Material
+from satisfactory.domain import BuildingName, MaterialName
 from satisfactory.logger import get_logger
 
 logger = get_logger(__name__)
@@ -19,30 +19,30 @@ class GenericBase(BaseInterface):
         # changed at resolution time
         self.computed = False
 
-    def get_input(self) -> list[Material]:
+    def get_input(self) -> list[MaterialName]:
         raise NotImplementedError()
 
-    def get_output(self) -> list[Material]:
+    def get_output(self) -> list[MaterialName]:
         raise NotImplementedError()
 
-    def get_accessed_material(self, material: Material) -> defaultdict[BaseInterface, float]:
+    def get_accessed_material(self, material: MaterialName) -> defaultdict[BaseInterface, float]:
         m: defaultdict[BaseInterface, float] = defaultdict(lambda: 0)
         for base in self.sub_bases:
             q = base.get_material(material)
             m[base] = q
         return m
 
-    def get_materials(self) -> defaultdict[Material, float]:
-        m: defaultdict[Material, float] = defaultdict(lambda: 0)
+    def get_materials(self) -> defaultdict[MaterialName, float]:
+        m: defaultdict[MaterialName, float] = defaultdict(lambda: 0)
         for base in self.sub_bases:
             for material, quantity in base.get_materials().items():
                 m[material] += quantity
         return m
 
-    def get_material(self, material: Material) -> float:
+    def get_material(self, material: MaterialName) -> float:
         return sum(base.get_material(material) for base in self.sub_bases)
 
-    def consume_material(self, material: Material, q: float) -> None:
+    def consume_material(self, material: MaterialName, q: float) -> None:
         q = q
         for base, available_quantity in self.get_accessed_material(material).items():
             if q < available_quantity:
@@ -55,15 +55,15 @@ class GenericBase(BaseInterface):
             return
         logger.warning("this line shouldn't be executed, please investigate")
 
-    def import_from(self, other_base: BaseInterface, materials: list[Material] | None = None) -> None:
+    def import_from(self, other_base: BaseInterface, materials: list[MaterialName] | None = None) -> None:
         # generic import from a base is not yet defined
         raise NotImplementedError()
 
     def get_energy_produced(self) -> float:
         return sum(base.get_energy_produced() for base in self.sub_bases)
 
-    def get_building_count(self) -> Counter[BuildingType]:
-        c: Counter[BuildingType] = Counter()
+    def get_building_count(self) -> Counter[BuildingName]:
+        c: Counter[BuildingName] = Counter()
         for base in self.sub_bases:
             c += base.get_building_count()
         return c

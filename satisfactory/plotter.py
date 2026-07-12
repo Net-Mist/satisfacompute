@@ -4,7 +4,7 @@ from pathlib import Path
 from satisfactory.base import Base, GenericBase
 from satisfactory.base_interface import BaseInterface
 from satisfactory.building import GenericBuilding
-from satisfactory.dataclasses import Material
+from satisfactory.domain import MaterialName
 
 GRAPHVIZ_START = """
 digraph G {
@@ -34,7 +34,7 @@ def fstr(n: float) -> str:
 def plotter(base: Base, path: Path) -> None:
     id = "1"
     base_to_id: dict[BaseInterface, str] = {base: id}
-    connections: list[tuple[BaseInterface, BaseInterface, dict[Material, float]]] = []  # list of flux between bases
+    connections: list[tuple[BaseInterface, BaseInterface, dict[MaterialName, float]]] = []  # list of flux between bases
 
     graphviz = GRAPHVIZ_START
     graphviz += base_to_graphviz(base, id, base_to_id, connections, 1)
@@ -51,7 +51,7 @@ def base_to_graphviz(
     base: GenericBase,
     id: str,
     base_to_id: dict[BaseInterface, str],
-    connections: list[tuple[BaseInterface, BaseInterface, dict[Material, float]]],
+    connections: list[tuple[BaseInterface, BaseInterface, dict[MaterialName, float]]],
     level: int,
 ) -> str:
     indent = " " * 2 * level

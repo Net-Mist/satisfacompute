@@ -4,8 +4,8 @@ from collections import Counter, defaultdict
 from math import ceil, floor
 
 from satisfactory.base_interface import BaseInterface
-from satisfactory.data_loader import BUILDING_SPEC, RecipeModel
-from satisfactory.dataclasses import BuildingType, Material, MaterialType, Recipe
+from satisfactory.domain import BuildingName, MaterialName, MaterialType
+from satisfactory.domain.building import ALL_BUILDINGS, RecipeModel
 from satisfactory.logger import get_logger
 
 logger = get_logger(__name__)
@@ -24,7 +24,7 @@ class Merged:
 class GenericBuilding(BaseInterface):
     def __init__(
         self,
-        building_type: BuildingType,
+        building_type: BuildingName,
         label: str = "",
         clock_speed: float = 100,
         q: float = 1,
@@ -35,7 +35,7 @@ class GenericBuilding(BaseInterface):
         """
         if clock_speed != 100:
             assert q == floor(q)
-        self.building_spec = BUILDING_SPEC[building_type]
+        self.building_spec = ALL_BUILDINGS[building_type]
         # see https://satisfactory.fandom.com/wiki/Clock_speed for formula
         self.energy: float = -self.building_spec.energy_cost * (
             floor(q) * (clock_speed / 100) ** 1.6 + ceil(q - floor(q)) * (q - floor(q)) ** 1.6
@@ -48,36 +48,36 @@ class GenericBuilding(BaseInterface):
 
         # structure that keep track of imported materials
         # TODO move to BuildingRecipe
-        self.imports: dict[BaseInterface, dict[Material, float]] = defaultdict(dict)
+        self.imports: dict[BaseInterface, dict[MaterialName, float]] = defaultdict(dict)
         # map material to exported base. These base need to be processed first at resolution time
-        self.imported_resources_origin: dict[Material, list[BaseInterface]] = defaultdict(list)
+        self.imported_resources_origin: dict[MaterialName, list[BaseInterface]] = defaultdict(list)
 
         # structure useful for computation
         self.computed = False
-        self.material_produced: defaultdict[Material, float] = defaultdict(lambda: 0)
-        self.material_consumed: defaultdict[Material, float] = defaultdict(lambda: 0)
+        self.material_produced: defaultdict[MaterialName, float] = defaultdict(lambda: 0)
+        self.material_consumed: defaultdict[MaterialName, float] = defaultdict(lambda: 0)
 
     def get_energy_produced(self) -> float:
         return self.energy
 
-    def get_materials(self) -> defaultdict[Material, float]:
-        d: defaultdict[Material, float] = defaultdict(lambda: 0)
+    def get_materials(self) -> defaultdict[MaterialName, float]:
+        d: defaultdict[MaterialName, float] = defaultdict(lambda: 0)
         for k in self.material_produced:
             d[k] = self.material_produced[k] - self.material_consumed[k]
         return d
 
-    def get_material(self, material: Material) -> float:
+    def get_material(self, material: MaterialName) -> float:
         return self.material_produced[material] - self.material_consumed[material]
 
-    def get_building_count(self) -> Counter[BuildingType]:
+    def get_building_count(self) -> Counter[BuildingName]:
         return Counter({self.building_type: ceil(self.q)})
 
-    def consume_material(self, material: Material, q: float) -> None:
+    def consume_material(self, material: MaterialName, q: float) -> None:
         self.material_consumed[material] += q
         if self.material_consumed[material] > self.material_produced[material]:
             raise ValueError("consume more than produced ressources")
 
-    def import_from(self, other_base: BaseInterface, materials: list[Material] | None = None) -> None:
+    def import_from(self, other_base: BaseInterface, materials: list[MaterialName] | None = None) -> None:
         if materials is None:
             materials = self.get_input()
         for material in materials:
@@ -88,7 +88,7 @@ class GenericBuilding(BaseInterface):
     def merge(self, other_building: GenericBuilding) -> Merged:
         return Merged([self, other_building])
 
-    def to(self, other_base: GenericBuilding, materials: list[Material] | None = None) -> GenericBuilding:
+    def to(self, other_base: GenericBuilding, materials: list[MaterialName] | None = None) -> GenericBuilding:
         """exports other_base output to self input and returns other_base"""
         other_base.import_from(self, materials)
         return other_base
@@ -99,8 +99,8 @@ class BuildingRecipe(GenericBuilding):
 
     def __init__(
         self,
-        building_type: BuildingType,
-        recipe: Recipe,
+        building_type: BuildingName,
+        recipe: RecipeName,
         label: str = "",
         clock_speed: float = 100,
         q: float = 1,
@@ -125,7 +125,7 @@ class BuildingRecipe(GenericBuilding):
         for material, quantity in self.recipe.outputs.items():
             self.material_produced[material] = self.computed_q * quantity
 
-    def get_accessed_material(self, material: Material) -> defaultdict[BaseInterface, float]:
+    def get_accessed_material(self, material: MaterialName) -> defaultdict[BaseInterface, float]:
         bases = self.imported_resources_origin[material]
         r: defaultdict[BaseInterface, float] = defaultdict(lambda: 0)
         for base in bases:
@@ -133,7 +133,7 @@ class BuildingRecipe(GenericBuilding):
             r[base] = base.get_materials()[material]
         return r
 
-    def _check_efficiency(self, q: float, recipe: RecipeModel, building_name: BuildingType) -> float:
+    def _check_efficiency(self, q: float, recipe: RecipeModel, building_name: BuildingName) -> float:
         best_q = q
         for material, quantity in recipe.inputs.items():
             material_origins = self.get_accessed_material(material)
@@ -149,7 +149,7 @@ class BuildingRecipe(GenericBuilding):
                     best_q = better_q
         return best_q
 
-    def _update_available_resources(self, material: Material, quantity: float) -> None:
+    def _update_available_resources(self, material: MaterialName, quantity: float) -> None:
         material_origins = self.get_accessed_material(material)
         for origin, q_available in material_origins.items():
             if q_available >= quantity:
@@ -161,10 +161,10 @@ class BuildingRecipe(GenericBuilding):
                 self.imports[origin][material] += q_available
                 quantity -= q_available
 
-    def get_input(self) -> list[Material]:
+    def get_input(self) -> list[MaterialName]:
         return list(self.recipe.inputs.keys())
 
-    def get_output(self) -> list[Material]:
+    def get_output(self) -> list[MaterialName]:
         return list(self.recipe.outputs.keys())
 
 
@@ -173,8 +173,8 @@ class BuildingRessourceExtractor(GenericBuilding):
 
     def __init__(
         self,
-        building_type: BuildingType,
-        material: Material,
+        building_type: BuildingName,
+        material: MaterialName,
         material_type: MaterialType,
         label: str = "",
         clock_speed: float = 100,
@@ -189,8 +189,8 @@ class BuildingRessourceExtractor(GenericBuilding):
         self.material = material
         self.material_type = material_type
 
-    def get_input(self) -> list[Material]:
+    def get_input(self) -> list[MaterialName]:
         return []
 
-    def get_output(self) -> list[Material]:
+    def get_output(self) -> list[MaterialName]:
         return [self.material]

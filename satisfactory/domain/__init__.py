@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import IntEnum, StrEnum
 
 
-class Material(str, Enum):
+class MaterialName(StrEnum):
     MINERAI_DE_FER = "minerai de fer"
     MINERAI_DE_CUIVRE = "minerai de cuivre"
     MINERAI_DE_CATERIUM = "minerai de caterium"
@@ -46,7 +46,7 @@ class Material(str, Enum):
     CONNECTEUR_HAUTE_VITESSE = "connecteur haute vitesse"
 
 
-class BuildingType(str, Enum):
+class BuildingName(StrEnum):
     FOREUSE_MK1 = "Foreuse MK1"
     FOREUSE_MK2 = "Foreuse MK2"
     POMPE_EAU = "Pompe à eau"
@@ -62,7 +62,7 @@ class BuildingType(str, Enum):
     GENERATEUR_CARBURANT = "Générateur à carburant"
 
 
-class Recipe(str, Enum):
+class RecipeName(StrEnum):
     LINGOT_ACIER = "lingot d'acier"
     POUTRE_ACIER = "poutre en acier"
     TUYAU_ACIER = "tuyau en acier"
@@ -101,7 +101,7 @@ class Recipe(str, Enum):
     BRULE_CARBURANT = "brule carburant"
 
 
-class MaterialType(int, Enum):
+class MaterialType(IntEnum):
     PUR = 120
     NORMAL = 60
     IMPUR = 30
