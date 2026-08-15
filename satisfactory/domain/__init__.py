@@ -44,11 +44,28 @@ class MaterialName(StrEnum):
     BIDON_VIDE = "bidon vide"
     CARBURANT_CONDITIONNE = "carburant conditionné"
     CONNECTEUR_HAUTE_VITESSE = "connecteur haute vitesse"
+    OSCILLATEUR_A_CRISTAL = "oscillateur à cristal"
+    BAUXITE = "bauxite"
+    SOLUTION_ALUMINE = "solution d'alumine"
+    REBUTS_ALUMINIUM = "rebuts d'aluminium"
+    LINGOT_ALUMINIUM = "lingot d'aluminium"
+    TOLE_ALIMINIUM = "tole d'aluminium"
+    BOITIERS_EN_ALUMINIUM = "boitiers en aluminium"
+    SUPERORDINATEUR = "superordinateur"
+    SOUFRE = "soufre"
+    URANIUM = "uranium"
+    ACIDE_SULFURIQUE = "acide sulfurique"
+    CELLULE_URANIUM = "cellule d'uranium"
+    BARRE_URANIUM = "barre d'uranium"
+    TIGE_CONTROLE_ELECTROMAGNETIQUE = "tige de contrôle électromagnétique"
+
+
 
 
 class BuildingName(StrEnum):
     FOREUSE_MK1 = "Foreuse MK1"
     FOREUSE_MK2 = "Foreuse MK2"
+    FOREUSE_MK3 = "Foreuse MK3"
     POMPE_EAU = "Pompe à eau"
     POMPE_A_PETROLE = "Pompe à petrole"
     FONDERIE_AVANCEE = "Fonderie avancée"
@@ -60,6 +77,7 @@ class BuildingName(StrEnum):
     RAFFINERIE = "Raffinerie"
     PACKAGEUR = "Packageur"
     GENERATEUR_CARBURANT = "Générateur à carburant"
+    MELANGEUR = "Mélangeur"
 
 
 class RecipeName(StrEnum):
@@ -88,6 +106,7 @@ class RecipeName(StrEnum):
     CRISTAL_DE_QUARTZ = "cristal de quartz"
     SILICE = "silice"
     CIRCUIT_IMPRIME_EN_SILICIUM = "circuit imprimé en silicium"
+    CIRCUIT_IMPRIME = "circuit imprimé"
     TOLE_CUIVRE = "tole de cuivre"
     CAOUTCHOUC = "caoutchouc"
     PLASTIQUE = "plastique"
@@ -99,6 +118,21 @@ class RecipeName(StrEnum):
     BIDON_VIDE = "bidon vide"
     CARBURANT_CONDITIONNE = "carburant conditionné"
     BRULE_CARBURANT = "brule carburant"
+    STATOR_EN_FILACTIF = "stator en filactif"
+    OSCILLATEUR_A_CRISTAL = "oscillateur à cristal"
+    SOLUTION_ALUMINE = "solution d'alumine"
+    REBUTS_ALIMINIUM = "rebuts d'aluminium"
+    LINGOT_ALUMINIUM = "lingot d'aluminium"
+    TOLE_ALIMINIUM = "tole d'aluminium"
+    BOITIERS_EN_ALUMINIUM = "boitiers en aluminium"
+    LINGOT_CATERIUM_TREMPE = "lingot de caterium trempé"
+    CONTROLEUR_IA_PLASTIQUE = "controleur d'IA en plastique"
+    SUPERORDINATEUR = "superordinateur"
+    FIL_CATERIUM = "fil de caterium"
+    ACIDE_SULFURIQUE = "acide sulfurique"
+    CELLULE_URANIUM = "cellule d'uranium"
+    BARRE_URANIUM = "barre d'uranium"
+    TIGE_CONTROLE_ELECTROMAGNETIQUE = "tige de contrôle électromagnétique"
 
 
 class MaterialType(IntEnum):

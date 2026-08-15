@@ -36,6 +36,23 @@ class ForeuseMK2(BuildingRessourceExtractor):
         self.material_produced[self.material] = self.material_type * 2 * self.computed_q
 
 
+class ForeuseMK3(BuildingRessourceExtractor):
+    def __init__(
+        self,
+        material: MaterialName | str,
+        material_type: MaterialType | str,
+        label: str = "",
+        clock_speed: float = 100,
+        q: float = 1,
+    ) -> None:
+        super().__init__(
+            BuildingName.FOREUSE_MK3, MaterialName(material), MaterialType(material_type), label, clock_speed, q
+        )
+
+    def compute(self) -> None:
+        self.material_produced[self.material] = self.material_type * 4 * self.computed_q
+
+
 class PompeEau(BuildingRessourceExtractor):
     def __init__(self, label: str = "", clock_speed: float = 100, q: float = 1) -> None:
         super().__init__(BuildingName.POMPE_EAU, MaterialName.EAU, MaterialType.PUR, label, clock_speed, q)
@@ -158,3 +175,13 @@ class Packageur(BuildingRecipe):
         q: float = 1,
     ) -> None:
         super().__init__(BuildingName.PACKAGEUR, RecipeName(recipe), label, clock_speed, q)
+
+class Melangeur(BuildingRecipe):
+    def __init__(
+        self,
+        recipe: RecipeName | str,
+        label: str = "",
+        clock_speed: float = 100,
+        q: float = 1,
+    ) -> None:
+        super().__init__(BuildingName.MELANGEUR, RecipeName(recipe), label, clock_speed, q)
