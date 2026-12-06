@@ -161,6 +161,14 @@ ALL_BUILDINGS = {
                 inputs={M.LINGOT_CATERIUM: 15},
                 outputs={M.FIL_ELECTRIQUE: 120},
             ),
+            R.POUDRE_CUIVRE: RecipeModel(
+                inputs={M.LINGOT_CUIVRE: 300},
+                outputs={M.POUDRE_CUIVRE: 50},
+            ),
+            R.RESERVOIR_VIDE: RecipeModel(
+                inputs={M.LINGOT_ALUMINIUM: 60},
+                outputs={M.RESERVOIR_VIDE: 60},
+            ),
         },
     ),
     B.ASSEMBLEUSE: BuildingModel(
@@ -217,6 +225,10 @@ ALL_BUILDINGS = {
             R.TIGE_CONTROLE_ELECTROMAGNETIQUE: RecipeModel(
                 inputs={M.STATOR: 6, M.CONTROLEUR_IA: 4},
                 outputs={M.TIGE_CONTROLE_ELECTROMAGNETIQUE: 4},
+            ),
+            R.DISSIPATEUR_CHALEUR: RecipeModel(
+                inputs={M.TOLE_CUIVRE: 7.5*3, M.TOLE_ALIMINIUM: 7.5*5},
+                outputs={M.DISSIPATEUR_CHALEUR: 7.5},
             ),
         },
     ),
@@ -310,6 +322,10 @@ ALL_BUILDINGS = {
             R.CARBURANT_CONDITIONNE: RecipeModel(
                 {M.BIDON_VIDE: 40, M.CARBURANT: 40},
                 outputs={M.CARBURANT_CONDITIONNE: 40},
+            ),
+            R.RESIDUS_PETROLE_LOURD_CONDITIONNE: RecipeModel(
+                {M.BIDON_VIDE: 30, M.RESIDUS_DE_PETROLE_LOURD: 30},
+                outputs={M.RESIDUS_PETROLE_LOURD_CONDITIONNE: 30},
             ),
         },
     ),

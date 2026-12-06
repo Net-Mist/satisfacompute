@@ -58,7 +58,10 @@ class MaterialName(StrEnum):
     CELLULE_URANIUM = "cellule d'uranium"
     BARRE_URANIUM = "barre d'uranium"
     TIGE_CONTROLE_ELECTROMAGNETIQUE = "tige de contrôle électromagnétique"
-
+    DISSIPATEUR_CHALEUR = "dissipateur de chaleur"
+    POUDRE_CUIVRE = "poudre de cuivre"
+    RESERVOIR_VIDE = "réservoir vide"
+    RESIDUS_PETROLE_LOURD_CONDITIONNE = "résidus de petrole lourd conditionné"
 
 
 
@@ -133,6 +136,10 @@ class RecipeName(StrEnum):
     CELLULE_URANIUM = "cellule d'uranium"
     BARRE_URANIUM = "barre d'uranium"
     TIGE_CONTROLE_ELECTROMAGNETIQUE = "tige de contrôle électromagnétique"
+    DISSIPATEUR_CHALEUR = "dissipateur de chaleur"
+    POUDRE_CUIVRE = "poudre de cuivre"
+    RESERVOIR_VIDE = "réservoir vide"
+    RESIDUS_PETROLE_LOURD_CONDITIONNE = "résidus de petrole lourd conditionné"
 
 
 class MaterialType(IntEnum):
